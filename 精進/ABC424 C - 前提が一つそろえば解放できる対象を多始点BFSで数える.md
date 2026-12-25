@@ -12,9 +12,93 @@ $1\le N\le 2\times10^5$ で、前提のある行は両方の番号が $1$ から
 
 始点からの経路をたどれば、各辺の始点を習得した時点でその終点も習得できる。逆に、初期状態に含まれないスキルを習得するには、先に習得した前提が一つ必要になる。その習得順をさかのぼれば初期習得済みのスキルに着く。したがって、習得できるスキルは始点から到達できる頂点と一致する。
 
-## 実装（C++）
+## 自作の解答コード（C++）
 
-提示コードをもとに、未使用の定義とマクロを省き、標準ヘッダと通常のループに置き換えた。スキル番号と答えには、この制約で十分な `int` を使う。
+~~~cpp
+// https://github.com/njiowjk/kyopuro-notes
+#include <bits/stdc++.h>
+using namespace std;
+#ifdef LOCAL
+#include <atc/debug.hpp>
+#else
+#define debug(...) ((void)0)
+#endif
+
+// 型エイリアス
+using ll = long long;
+using vi = vector<int>;
+using vl = vector<ll>;
+using vvi = vector<vi>;
+using vvl = vector<vl>;
+using pii = pair<int, int>;
+
+// 定数
+const int INF = 1e9;
+const ll LINF = 1e18;
+const int MOD = 1e9 + 7;
+const int MOD2 = 998244353;
+
+// マクロ
+#define rep(i, n) for (int i = 0; i < (int)(n); i++)
+#define rep2(i, s, n) for (int i = (s); i < (int)(n); i++)
+#define all(x) (x).begin(), (x).end()
+
+// 関数
+template<class T>
+void print_vec(const vector<T>& v) {
+    for (int i = 0; i < (int)v.size(); i++) {
+        cout << v[i] << (i + 1 == (int)v.size() ? '\n' : ' ');
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    ll n;
+    cin >> n;
+
+    vvi g(n);
+    queue<int> q;
+    vector<bool> visited(n, false);
+    ll ans = 0;
+
+    rep(i, n) {
+        int a, b;
+        cin >> a >> b;
+        if (a == 0 && b == 0) {
+            q.push(i);
+            visited[i] = true;
+            continue;
+        }
+        a--;
+        b--;
+
+        g[a].push_back(i);
+        g[b].push_back(i);
+    }
+
+    while (!q.empty()) {
+        int v = q.front();
+        q.pop();
+        ans++;
+
+        for (int nv : g[v])  {
+            if (visited[nv] != false)
+                continue;
+
+            visited[nv] = true;
+            q.push(nv);
+        }
+    }
+
+    cout << ans << endl;
+    return 0;
+}
+~~~
+
+## アルゴリズム例（多始点 BFS）
+
+頂点番号が $0$ 始まりの有向グラフで、辺を1本たどるコストを1とする。始点 `0` と `1` を距離0で同じキューに入れると、`dist[v]` にどちらか近い方からの最短距離が入る。ABC424 C のように到達できたかだけを知りたい場合は、`dist[v] != -1` を使える。 [BFS の多点探索](../アルゴリズム/BFS.md#多点bfs)
 
 ~~~cpp
 #include <iostream>
@@ -23,47 +107,35 @@ $1\le N\le 2\times10^5$ で、前提のある行は両方の番号が $1$ から
 using namespace std;
 
 int main() {
-    ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    vector<vector<int>> g = {{2}, {2}, {3}, {}, {}};
+    vector<int> starts = {0, 1};
+    int n = g.size();
+    vector<int> dist(n, -1);
+    queue<int> q;
 
-    int n;
-    cin >> n;
-
-    vector<vector<int>> unlock(n);
-    vector<bool> learned(n, false);
-    queue<int> pending;
-
-    for (int i = 0; i < n; ++i) {
-        int a, b;
-        cin >> a >> b;
-        if (a == 0 && b == 0) {
-            learned[i] = true;
-            pending.push(i);
-            continue;
-        }
-
-        unlock[a - 1].push_back(i);
-        unlock[b - 1].push_back(i);
+    for (int s : starts) {
+        dist[s] = 0;
+        q.push(s);
     }
 
-    int answer = 0;
-    while (!pending.empty()) {
-        int skill = pending.front();
-        pending.pop();
-        ++answer;
+    while (!q.empty()) {
+        int v = q.front();
+        q.pop();
 
-        for (int target : unlock[skill]) {
-            if (learned[target]) {
-                continue;
-            }
-            learned[target] = true;
-            pending.push(target);
+        for (int nv : g[v]) {
+            if (dist[nv] != -1) continue;
+            dist[nv] = dist[v] + 1;
+            q.push(nv);
         }
     }
 
-    cout << answer << '\n';
+    for (int v = 0; v < n; ++v) {
+        cout << dist[v] << (v + 1 == n ? '\n' : ' ');
+    }
 }
 ~~~
+
+出力は `0 0 1 2 -1`。頂点 `2` は両方の始点から1辺で届き、頂点 `4` は到達不能なので `-1` のまま。
 
 ## 計算量と注意点
 
@@ -78,5 +150,6 @@ int main() {
 
 ## 確認状況
 
-- 提示コードと掲載コードをそれぞれ C++17 でビルドし、公式サンプル2件、全スキルの反復走査との照合1147件、$N=200000$ の境界ケース3件で出力を確認した。
+- 自作の解答コードを C++17 でビルドし、公式サンプル2件、全スキルの反復走査との照合1147件、$N=200000$ の境界ケース3件で出力を確認した。
+- 多始点 BFS の例も C++17 でビルドして、出力が記載どおりであることを確認した。
 - AtCoder の提出結果は未確認。
